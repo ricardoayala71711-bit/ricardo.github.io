@@ -1,0 +1,9 @@
+PASOS PARA PUBLICAR
+1. Pon tu correo en privacidad.html.
+2. Sube esta carpeta a un alojamiento con HTTPS (GitHub Pages o Netlify).
+3. Abre la dirección en el celular y prueba todo, también sin internet.
+4. En pwabuilder.com pega la dirección y genera el paquete Android (.aab). Guarda la llave de firma en un lugar seguro. Sigue sus instrucciones para assetlinks.json.
+5. Crea la cuenta en play.google.com/console (18 años o más, 25 USD una sola vez).
+6. Si la cuenta es personal y nueva: prueba cerrada con 12 personas durante 14 días seguidos.
+7. Prepara ficha: nombre, descripción, icono 512x512, imagen 1024x500, capturas y formulario de seguridad de datos.
+8. Pide acceso a producción y publica.

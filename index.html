@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Audio System Pro</title>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--tx:#101a21;--mu:#52636f;--ac:#007c9e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1920;--card:#1b2b36;--tx:#fff;--mu:#a9bac5;--ac:#3fd4f4}}
+:root[data-theme=dark]{--bg:#0f1920;--card:#1b2b36;--tx:#fff;--mu:#a9bac5;--ac:#3fd4f4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Exo 2',system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:20px}
+h1{margin:8px 0 4px;font-size:2rem}p{color:var(--mu)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:0;border-radius:14px;padding:14px;cursor:pointer}
+.g button{text-align:left;min-height:120px;font-weight:700;font-size:1.1rem}
+small{display:block;color:var(--mu);font-weight:400;font-size:.85rem;margin-top:8px}
+section{display:none}section.on{display:block}
+label{display:block;margin:16px 0 4px}
+input,select{width:100%;accent-color:var(--ac)}
+input[type=number],select{background:var(--card);border:1px solid var(--mu);border-radius:10px;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.row button{flex:1}
+output,.res{color:var(--ac);font-weight:700}
+.res{font-size:1.2rem;margin-top:16px;line-height:1.7}
+.back{padding:8px 14px}
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f1920"><link rel="apple-touch-icon" href="icon-192.png">
+</head><body><main><style>.screen{background:var(--card);border-radius:14px;padding:8px}#scope{width:100%;aspect-ratio:7/4;background:#05090c;border-radius:8px;display:block}.screen.big{position:fixed;inset:0;z-index:20;overflow:auto;border-radius:0;padding-top:calc(8px + env(safe-area-inset-top,0px))}.screen button{background:var(--bg);padding:10px}.g{grid-template-columns:repeat(3,1fr);gap:4px;background:#000;padding:6px;border-radius:14px}.g button{min-height:170px;border-radius:6px;font-size:.9rem;padding:10px 6px;text-align:center;overflow-wrap:anywhere}.g button::before{content:'';display:block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin:0 auto 8px}.g button::after{content:'';display:block;width:26px;height:10px;border-radius:3px;background:#9aa;margin:12px auto 0;box-shadow:0 -14px 0 -4px #567,0 14px 0 -4px #567}.g small{font-size:.7rem}.faders{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;text-align:center;font-size:.75rem}.faders input{writing-mode:vertical-lr;direction:rtl;width:30px;height:130px}</style>
+<div class="screen" id="screen"><canvas id="scope" width="420" height="240" aria-label="Espectro de audio"></canvas>
+<div id="player"><label>Reproductor</label><input id="pl" type="file" accept="audio/*" multiple><output id="now"></output><div class="row"><button id="prev">Anterior</button><button id="pp">Play / Pausa</button><button id="next">Siguiente</button></div></div>
+<h2>Restaurador de bajos</h2><label><input id="ep" type="checkbox" style="width:auto"> Encendido (apagado si no está marcado)</label><label>Intensidad</label><input id="epa" type="range" max="100" value="35"><label>Corte de graves (Hz)</label><input id="epf" type="range" min="40" max="100" value="70">
+<details><summary>Editar pantalla de espectro</summary><label>Visualización</label><select id="mode"><option value="bars">Barras</option><option value="mirror">Espejo</option><option value="wave">Onda</option><option value="circle">Círculo</option><option value="dots">Puntos LED</option><option value="tunnel">Túnel</option><option value="stars">Partículas</option><option value="fall">Cascada</option></select><label>Color 1</label><input id="c1" type="color" value="#3fd4f4"><label>Color 2</label><input id="c2" type="color" value="#ff3fa4"><label>Sensibilidad</label><input id="sens" type="range" min="50" max="200" value="100"><label>Estela</label><input id="trail" type="range" max="90" value="30"><label><input id="fx" type="checkbox" checked style="width:auto"> Efectos al ritmo</label></details>
+<div class="row"><button id="big">Ampliar / reducir pantalla</button></div></div>
+
+
+<section id="home" class="on">
+<h1>Panel de sonido</h1><p>Herramientas de prueba y calibración</p>
+<div class="g">
+<button data-go="amp">Prueba de amplificador<small>Tonos y señales</small></button>
+<button data-go="spk">Calibración de bocinas<small>Frecuencias y canales</small></button>
+<button data-go="rms">RMS / Watts / Ohms<small>Cálculos eléctricos</small></button>
+<button data-go="eq">Ecualizador<small>Ajustes de frecuencia</small></button>
+<button data-go="mix">Mezcladora<small>Control de canales</small></button>
+<button data-go="pow">Potencia<small>Voltaje y corriente</small></button>
+<button data-go="car">Car audio<small>Ganancia, cableado y fusible</small></button>
+<button data-go="cine">Cine en casa<small>Retardo de bocinas</small></button>
+<button data-go="link">Conectar dispositivos<small>Tele, laptop, celular y estéreo</small></button>
+<button data-go="set">Ajustes<small>Pantalla, idioma y errores</small></button>
+<button data-go="dj">Consola DJ<small>Dos pistas, mezcla y efectos</small></button>
+</div></section>
+
+<section id="amp"><h1>Prueba de amplificador</h1><p>Empieza con el volumen bajo para cuidar tus bocinas y oídos.</p>
+<label>Frecuencia: <output id="fo">1000 Hz</output></label><input id="freq" type="range" min="20" max="16000" value="1000">
+<label>Forma de onda</label><select id="wave"><option value="sine">Senoidal</option><option value="square">Cuadrada</option><option value="triangle">Triangular</option></select>
+<div class="row"><button data-play="tone">Reproducir tono</button><button data-stop>Detener</button></div></section>
+
+<section id="spk"><h1>Calibración de bocinas</h1><p>Prueba cada lado y escucha si suena parejo.</p>
+<div class="row"><button data-pan="-1">Izquierda</button><button data-pan="0">Centro</button><button data-pan="1">Derecha</button></div>
+<div class="row"><button data-play="click">Clics de sincronía</button><button data-play="beep">Pitidos de prueba</button></div>
+<div class="row"><button data-play="noise">Ruido rosa</button><button data-play="sweep">Barrido 20 Hz a 16 kHz</button><button data-stop>Detener</button></div></section>
+
+<section id="eq"><h1>Ecualizador</h1><p>Afecta los sonidos de esta app, no los de todo el celular.</p><div id="bands"></div></section>
+
+<section id="mix"><h1>Mezcladora</h1>
+<label>Tu canción</label><input id="file" type="file" accept="audio/*"><audio id="song" controls loop style="width:100%;margin-top:8px"></audio>
+<label>Canción</label><input id="vm" type="range" max="100" value="60">
+<label>Tono</label><input id="vt" type="range" max="100" value="20">
+<label>Ruido rosa</label><input id="vn" type="range" max="100" value="20">
+<label>General</label><input id="vg" type="range" max="100" value="30">
+<div class="row"><button data-play="tone">Sumar tono</button><button data-play="noise">Sumar ruido</button><button data-stop>Detener</button></div></section>
+
+<section id="rms"><h1>RMS / Watts / Ohms</h1><p>Mide el voltaje RMS con un multímetro y escribe la impedancia.</p>
+<label>Voltaje RMS (V)</label><input id="v" type="number" inputmode="decimal" value="20">
+<label>Impedancia (Ω)</label><input id="r" type="number" inputmode="decimal" value="4">
+<div class="res" id="o1"></div></section>
+
+<section id="pow"><h1>Potencia</h1><p>Calcula voltaje y corriente a partir de los watts.</p>
+<label>Potencia RMS (W)</label><input id="w" type="number" inputmode="decimal" value="100">
+<label>Impedancia (Ω)</label><input id="r2" type="number" inputmode="decimal" value="4">
+<div class="res" id="o2"></div></section>
+<section id="car"><h1>Car audio</h1>
+<h2>Ajuste de ganancia</h2><p>Desconecta las bocinas. Pon el ecualizador del estéreo en plano, el celular al máximo y el estéreo al 75 %. Con la ganancia al mínimo, reproduce el tono y súbela hasta que el multímetro marque el voltaje objetivo.</p>
+<label>Watts RMS del amplificador por canal</label><input id="cw" type="number" inputmode="decimal" value="300">
+<label>Impedancia conectada (Ω)</label><input id="cr" type="number" inputmode="decimal" value="4">
+<div class="res" id="o3"></div>
+<div class="row"><button data-play="g40">40 Hz (subwoofer)</button><button data-play="g1k">1 kHz (bocinas)</button><button data-stop>Detener</button></div>
+<h2>Subwoofers iguales</h2><label>Cantidad</label><input id="sn" type="number" value="2" min="1"><label>Ohms de cada bobina (una por sub)</label><input id="sz" type="number" value="4"><div class="res" id="o4"></div>
+<h2>Fusible y corriente</h2><label>Watts RMS totales</label><input id="tw" type="number" value="600"><label>Clase del amplificador</label><select id="cl"><option value="0.75">Clase D</option><option value="0.5">Clase AB</option></select><div class="res" id="o5"></div>
+<p>Es una estimación. Sigue el manual y coloca el fusible cerca de la batería.</p>
+<h2>Vibraciones</h2><p>Escucha qué paneles suenan sueltos.</p><div class="row"><button data-play="sub">Barrido 20 a 120 Hz</button><button data-stop>Detener</button></div></section>
+<section id="cine"><h1>Cine en casa</h1><p>Mide de tu asiento a cada bocina, en metros, y copia el retardo en tu receptor.</p><div id="dist"></div><div class="res" id="o6"></div></section>
+<section id="link"><h1>Conectar dispositivos</h1><p>La conexión se hace en los ajustes de tu equipo; el sonido de la app sale por ahí. Baja el volumen antes de conectar.</p>
+<h2>Tele</h2><p>Activa Bluetooth en la tele, ponla en modo de emparejamiento y elígela en tu celular. Si no aparece, usa la función de transmitir pantalla (si ambos la tienen) o un cable o adaptador HDMI compatible.</p>
+<h2>Laptop</h2><p>Abre la app en la laptop y conecta las bocinas por Bluetooth, USB, HDMI o cable de 3.5 mm. Elígelas como salida de sonido.</p>
+<h2>Estéreo del carro</h2><p>Usa cable auxiliar, USB o Bluetooth. Para calibrar conviene el cable, porque Bluetooth comprime el audio.</p>
+<h2>Receptor de cine en casa</h2><p>Conecta por HDMI, entrada auxiliar o Bluetooth y selecciona esa entrada en el receptor.</p>
+<h2>Bocinas y consolas profesionales</h2><p>Usa una interfaz de audio o un cable de 3.5 mm a RCA o a 6.35 mm, con la ganancia al mínimo.</p>
+<h2>Probar la conexión</h2><div class="row"><button data-play="tone">Reproducir tono</button><button data-stop>Detener</button></div></section>
+<section id="set"><h1>Ajustes</h1>
+<label>Idioma</label><select id="lang"><option value="es">Español</option><option value="en">English</option></select>
+<h2>Editor de pantalla</h2><label>Color principal</label><input id="col" type="color" value="#3fd4f4"><label>Tamaño</label><input id="size" type="range" min="90" max="130" value="100"><p>Tarjetas visibles</p><div id="vis"></div>
+<h2>Marcador de errores</h2><label>Anota una falla</label><input id="note" style="background:var(--card);border:1px solid var(--mu);border-radius:10px;padding:10px" placeholder="Ej. la bocina derecha zumba"><div class="row"><button id="add">Guardar falla</button><button id="clr">Borrar registro</button></div><ul id="log"></ul>
+<h2>Sistema</h2><p id="info"></p><div class="row"><button id="ra">Reiniciar audio</button><button id="fc">Forzar reinicio de la app</button><button id="fab">Restaurar de fábrica</button></div>
+<h2>Códigos de error de esta app</h2><div style="overflow-x:auto"><table border="1" style="border-collapse:collapse;width:100%;font-size:.85rem"><tr><th>Código</th><th>Falla</th><th>Solución</th></tr><tr><td>E01</td><td>No hay sonido</td><td>Revisa volumen y salida; reinicia el audio</td></tr><tr><td>E02</td><td>La canción no abre</td><td>Prueba un archivo MP3 o WAV</td></tr><tr><td>E03</td><td>Audio bloqueado</td><td>Toca Play otra vez</td></tr><tr><td>E04</td><td>No se guardan ajustes</td><td>Sal del modo privado y libera espacio</td></tr><tr><td>E05</td><td>Distorsión</td><td>Baja volumen, ganancia y graves; apaga el restaurador</td></tr><tr><td>E06</td><td>Pantalla congelada</td><td>Fuerza el reinicio de la app</td></tr></table></div>
+<h2>Acerca de</h2><p>Audio System Pro, prototipo. Las mediciones reales requieren instrumentos.</p></section>
+<section id="dj"><style>.deck{background:var(--card);border-radius:14px;padding:12px;margin:12px 0}.deck button,.mx button{background:var(--bg)}.jog{width:170px;height:170px;border-radius:50%;margin:12px auto;border:14px solid #555;background:#111;position:relative;touch-action:none}.jog::after{content:'';position:absolute;left:50%;top:6px;width:4px;height:60px;background:var(--ac)}.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.pads button{border:2px solid var(--ac)}button.lit{background:var(--ac);color:#000}</style>
+<h1>Consola DJ</h1><p>Carga una canción en cada pista. Pad vacío: marca el punto. Pad encendido: salta a él.</p><div id="decks"></div>
+<div class="deck mx"><label>Mezcla A / B</label><input id="xf" type="range" max="100" value="50"><label>Volumen principal</label><input id="djm" type="range" max="100" value="60"><label>Eco</label><input id="echo" type="range" max="70" value="0"></div>
+<div class="row"><button id="sv">Guardar ajustes</button><button id="keep">Seguir editando</button></div><div class="res" id="msg" role="status"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
+let c,bus,pan,master,gT,gN,gM,filters=[],live={};
+const F=[60,250,1000,4000,12000];
+function init(){
+ if(c){c.resume();return}
+ c=new (window.AudioContext||window.webkitAudioContext)();
+ bus=c.createGain();let last=bus;
+ filters=F.map((f,i)=>{const b=c.createBiquadFilter();b.type=i==0?'lowshelf':i==4?'highshelf':'peaking';b.frequency.value=f;b.gain.value=+$('b'+i).value;last.connect(b);last=b;return b});
+ pan=c.createStereoPanner();master=c.createGain();last.connect(pan).connect(master).connect(c.destination);an=c.createAnalyser();an.fftSize=128;master.connect(an);draw();epi();
+ gT=c.createGain();gN=c.createGain();gM=c.createGain();[gT,gN,gM].forEach(g=>g.connect(bus));
+ c.createMediaElementSource($('song')).connect(gM);vol();
+}
+function vol(){if(!c)return;[[gM,'vm'],[gT,'vt'],[gN,'vn'],[master,'vg']].forEach(([g,i])=>g.gain.value=$(i).value/100)}
+function stop(k){if(live[k]){live[k].stop();delete live[k]}}
+function stopAll(){Object.keys(live).forEach(stop)}
+function play(k){
+ init();let s;
+ if(k=='click'||k=='beep'){stop('tone');const sr=c.sampleRate,b=c.createBuffer(1,sr,sr),d=b.getChannelData(0),len=k=='click'?sr*.004:sr*.15;for(let i=0;i<len;i++)d[i]=Math.sin(2*Math.PI*1000*i/sr);s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(gT);s.start();live.tone=s;return}
+ if(k=='noise'){stop('noise');const n=c.sampleRate*3,buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);let a=0,b=0,e=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;a=.99765*a+w*.099046;b=.963*b+w*.2965164;e=.57*e+w*1.0526913;d[i]=(a+b+e+w*.1848)*.11}
+  s=c.createBufferSource();s.buffer=buf;s.loop=true;s.connect(gN);s.start();live.noise=s;return}
+ stop('tone');s=c.createOscillator();s.type=$('wave').value;
+ if(k=='g40'||k=='g1k'){const g=c.createGain();g.gain.value=.56;s.type='sine';s.frequency.value=k=='g40'?40:1000;s.connect(g).connect(c.destination);g.connect(an);s.start();live.tone=s;return}
+ s.connect(gT);
+ if(k=='sub'){s.type='sine';s.frequency.setValueAtTime(20,c.currentTime);s.frequency.linearRampToValueAtTime(120,c.currentTime+20);s.start();s.stop(c.currentTime+20);live.tone=s;return}
+ if(k=='sweep'){s.type='sine';s.frequency.setValueAtTime(20,c.currentTime);s.frequency.exponentialRampToValueAtTime(16000,c.currentTime+15);s.start();s.stop(c.currentTime+15)}
+ else{s.frequency.value=$('freq').value;s.start()}
+ live.tone=s;
+}
+const N=['Graves','Medios bajos','Medios','Medios altos','Agudos'];
+$('bands').innerHTML=F.map((f,i)=>`<label>${N[i]} (${f} Hz): <output id="d${i}">0 dB</output></label><input type="range" id="b${i}" min="-12" max="12" value="0">`).join('')+'<div class="row"><button data-play="noise">Escuchar con ruido rosa</button><button data-stop>Detener</button></div>';
+F.forEach((f,i)=>$('b'+i).oninput=e=>{$('d'+i).value=e.target.value+' dB';if(c)filters[i].gain.value=e.target.value});
+function calc(){
+ const v=+$('v').value,r=+$('r').value,w=+$('w').value,r2=+$('r2').value,f=x=>x.toFixed(2);
+ $('o1').innerHTML=v>0&&r>0?`Potencia: ${f(v*v/r)} W<br>Corriente: ${f(v/r)} A`:'Escribe valores mayores que cero.';
+ $('o2').innerHTML=w>0&&r2>0?`Voltaje RMS: ${f(Math.sqrt(w*r2))} V<br>Corriente RMS: ${f(Math.sqrt(w/r2))} A`:'Escribe valores mayores que cero.';
+}
+['v','r','w','r2'].forEach(i=>$(i).oninput=calc);calc();
+['vm','vt','vn','vg'].forEach(i=>$(i).oninput=vol);
+$('freq').oninput=e=>{$('fo').value=e.target.value+' Hz';if(live.tone)live.tone.frequency.value=e.target.value};
+$('file').onchange=e=>{if(e.target.files[0]){init();$('song').src=URL.createObjectURL(e.target.files[0])}};
+$('song').onplay=init;
+function show(id){all('section').forEach(s=>s.classList.toggle('on',s.id==id));scrollTo(0,0)}
+all('section:not(#home)').forEach(s=>s.insertAdjacentHTML('afterbegin','<button class="back" data-go="home">Volver al panel</button>'));
+all('[data-go]').forEach(b=>b.onclick=()=>{stopAll();if(pan)pan.pan.value=0;show(b.dataset.go)});
+all('[data-play]').forEach(b=>b.onclick=()=>play(b.dataset.play));
+all('[data-stop]').forEach(b=>b.onclick=stopAll);
+all('[data-pan]').forEach(b=>b.onclick=()=>{init();pan.pan.value=+b.dataset.pan});
+const S=['Frontal izquierda','Central','Frontal derecha','Surround izquierda','Surround derecha','Subwoofer'];
+$('dist').innerHTML=S.map((n,i)=>`<label>${n} (m)</label><input type="number" inputmode="decimal" id="m${i}" value="${[3,2.8,3,1.8,1.8,3.2][i]}">`).join('');
+function more(){
+ const n=i=>+$(i).value,bad='Escribe valores mayores que cero.';
+ $('o3').textContent=n('cw')>0&&n('cr')>0?`Voltaje objetivo: ${Math.sqrt(n('cw')*n('cr')).toFixed(1)} V CA`:bad;
+ $('o4').innerHTML=n('sn')>=1&&n('sz')>0?`En paralelo: ${(n('sz')/n('sn')).toFixed(2)} Ω<br>En serie: ${(n('sz')*n('sn')).toFixed(2)} Ω<br><small>No bajes del mínimo que soporta tu amplificador.</small>`:bad;
+ $('o5').textContent=n('tw')>0?`Consumo máximo aproximado: ${(n('tw')/(13.8*n('cl'))).toFixed(0)} A`:bad;
+ const d=S.map((x,i)=>n('m'+i)),max=Math.max(...d);
+ $('o6').innerHTML=d.every(x=>x>0)?S.map((x,i)=>`${x}: ${((max-d[i])/343*1000).toFixed(1)} ms`).join('<br>'):bad;
+}
+all('#car input,#car select,#dist input').forEach(e=>e.oninput=more);more();
+var an;
+function draw(){an.fftSize=1024;an.smoothingTimeConstant=.75;const cv=$('scope'),x=cv.getContext('2d'),d=new Uint8Array(512),w=new Uint8Array(1024);let avg=0,pulse=0,parts=[],rot=0;
+(function f(){requestAnimationFrame(f);an.getByteFrequencyData(d);an.getByteTimeDomainData(w);
+ const m=$('mode').value,s=$('sens').value/100,c1=$('c1').value,c2=$('c2').value,v=i=>Math.min(1,d[i]/255*s),T=2*Math.PI;
+ const bass=(d[1]+d[2]+d[3]+d[4])/1020;if(bass>avg*1.2&&bass>.3&&pulse<.5){pulse=1;if(m=='stars')for(let i=0;i<20;i++){const a=Math.random()*T;parts.push([210,120,Math.cos(a)*(2+bass*4),Math.sin(a)*(2+bass*4),60])}}avg=avg*.95+bass*.05;pulse*=.9;const p=$('fx').checked?pulse:0;
+ if(m=='fall'){x.drawImage(cv,0,0,420,238,0,2,420,238);for(let i=0;i<105;i++){x.fillStyle=`hsl(${260-d[i*2]},90%,${Math.min(65,d[i*2]*s/4)}%)`;x.fillRect(i*4,0,4,2)}return}
+ x.fillStyle=`rgba(5,9,12,${1-$('trail').value/100})`;x.fillRect(0,0,420,240);
+ const g=x.createLinearGradient(0,240,420,0);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=x.strokeStyle=g;x.lineWidth=2+p*4;
+ if(m=='bars')for(let i=0;i<48;i++){const h=v(i*4+1)*230;x.fillRect(i*8.75,240-h,6,h)}
+ else if(m=='mirror')for(let i=0;i<30;i++){const h=v(i*5+1)*115;[210+i*7,204-i*7].forEach(q=>x.fillRect(q,120-h,5,h*2))}
+ else if(m=='wave'){x.beginPath();for(let i=0;i<420;i++)x.lineTo(i,120+(w[i*2]-128)*s*(1+p));x.stroke()}
+ else if(m=='circle'){rot+=.004+p*.04;x.beginPath();for(let i=0;i<90;i++){const a=i/90*T+rot,r=45+p*18;x.moveTo(210+Math.cos(a)*r,120+Math.sin(a)*r);const e=r+v(i*2+1)*65;x.lineTo(210+Math.cos(a)*e,120+Math.sin(a)*e)}x.stroke()}
+ else if(m=='dots')for(let i=0;i<28;i++)for(let j=0;j<v(i*6+1)*16;j++){x.beginPath();x.arc(i*15+7,232-j*15,3+p*3,0,T);x.fill()}
+ else if(m=='tunnel'){rot+=.01+p*.05;for(let k=1;k<9;k++){const r=k*18+v(k*12)*35+p*10;x.beginPath();for(let i=0;i<=6;i++){const a=i/6*T+rot*(k%2?1:-1);x.lineTo(210+Math.cos(a)*r,120+Math.sin(a)*r)}x.stroke()}}
+ else{parts=parts.filter(q=>q[4]-->0);parts.forEach(q=>{q[0]+=q[2];q[1]+=q[3];x.fillRect(q[0],q[1],3+p*3,3+p*3)});x.beginPath();x.arc(210,120,15+v(3)*35,0,T);x.stroke()}
+})()}
+let st={lang:'es',col:'',size:100,hide:[],log:[]};
+try{Object.assign(st,JSON.parse(localStorage.getItem('asp')))}catch(e){}
+const save=()=>{try{localStorage.setItem('asp',JSON.stringify(st))}catch(e){}};
+const D={'Panel de sonido':'Sound panel','Herramientas de prueba y calibración':'Test and calibration tools','Prueba de amplificador':'Amplifier test','Tonos y señales':'Tones and signals','Calibración de bocinas':'Speaker calibration','Frecuencias y canales':'Frequencies and channels','Cálculos eléctricos':'Electrical math','Ecualizador':'Equalizer','Ajustes de frecuencia':'Frequency settings','Mezcladora':'Mixer','Control de canales':'Channel control','Potencia':'Power','Voltaje y corriente':'Voltage and current','Ganancia, cableado y fusible':'Gain, wiring and fuse','Cine en casa':'Home theater','Retardo de bocinas':'Speaker delay','Conectar dispositivos':'Connect devices','Tele, laptop, celular y estéreo':'TV, laptop, phone and stereo','Ajustes':'Settings','Pantalla, idioma y errores':'Display, language and errors','Volver al panel':'Back to panel','Reproducir tono':'Play tone','Detener':'Stop','Ruido rosa':'Pink noise','Izquierda':'Left','Centro':'Center','Derecha':'Right','Clics de sincronía':'Sync clicks','Pitidos de prueba':'Test beeps','Idioma':'Language','Editor de pantalla':'Display editor','Color principal':'Main color','Tamaño':'Size','Tarjetas visibles':'Visible cards','Marcador de errores':'Error log','Anota una falla':'Note a fault','Guardar falla':'Save fault','Borrar registro':'Clear log'};
+const texts=[],w=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);while(w.nextNode())texts.push([w.currentNode,w.currentNode.nodeValue]);
+function look(){texts.forEach(([n,o])=>n.nodeValue=st.lang=='en'&&D[o.trim()]||o);document.documentElement.lang=st.lang;if(st.col)document.documentElement.style.setProperty('--ac',st.col);document.querySelector('main').style.zoom=st.size/100;all('.g button').forEach(b=>b.hidden=st.hide.includes(b.dataset.go))}
+function list(){$('log').replaceChildren(...st.log.map(t=>{const li=document.createElement('li');li.textContent=t;return li}))}
+function report(t){st.log.unshift(new Date().toLocaleString()+': '+t);st.log=st.log.slice(0,30);save();list()}
+onerror=m=>report(m);onunhandledrejection=e=>report(String(e.reason));$('song').onerror=()=>report('No se pudo reproducir el archivo');
+all('.g button:not([data-go=set])').forEach(b=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.style.width='auto';i.checked=!st.hide.includes(b.dataset.go);i.onchange=()=>{st.hide=i.checked?st.hide.filter(x=>x!=b.dataset.go):[...st.hide,b.dataset.go];save();look()};l.append(i,' '+b.firstChild.textContent);$('vis').append(l)});
+['lang','col','size'].forEach(k=>{if(st[k])$(k).value=st[k];$(k).oninput=()=>{st[k]=$(k).value;save();look()}});
+$('add').onclick=()=>{const t=$('note').value.trim();if(t){report(t);$('note').value=''}};
+$('clr').onclick=()=>{st.log=[];save();list()};
+list();look();
+const K=[['trim','Ganancia',0,150,100],['hi','Agudos',-24,12,0],['mid','Medios',-24,12,0],['low','Graves',-24,12,0],['fil','Filtro',-100,100,0],['vol','Volumen',0,100,80],['tmp','Tempo %',-16,16,0]];
+$('decks').innerHTML=['A','B'].map(x=>`<div class="deck"><h2>Pista ${x}</h2><input id="${x}file" type="file" accept="audio/*"><audio id="${x}au"></audio><div class="jog" id="${x}jog"></div><output id="${x}time">0:00</output><div class="row"><button id="${x}play">Play / Pausa</button><button id="${x}cue">Cue</button><button id="${x}loop">Loop 4 s</button></div><div class="pads">${[0,1,2,3].map(i=>`<button id="${x}p${i}">${i+1}</button>`).join('')}</div><button id="${x}del" style="margin-top:8px">Borrar marcas</button>${K.map(k=>`<label>${k[1]}</label><input type="range" id="${x}${k[0]}" min="${k[2]}" max="${k[3]}" value="${k[4]}">`).join('')}</div>`).join('');
+let dj,saved={};try{saved=JSON.parse(localStorage.getItem('aspdj'))||{}}catch(e){}
+const cues=saved.cues||{A:[],B:[]},deck={};
+function initDj(){init();if(dj)return;const out=c.createGain(),dl=c.createDelay(),fb=c.createGain(),wet=c.createGain();dl.delayTime.value=.35;fb.gain.value=.4;out.connect(c.destination);out.connect(an);out.connect(epIn);out.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(c.destination);dj={out,wet};
+ for(const x of 'AB'){const g=()=>c.createGain(),f=(t,v)=>{const n=c.createBiquadFilter();n.type=t;n.frequency.value=v;return n},n={trim:g(),low:f('lowshelf',250),mid:f('peaking',1000),hi:f('highshelf',4000),fil:f('allpass',1000),vol:g(),xf:g()};c.createMediaElementSource($(x+'au')).connect(n.trim).connect(n.low).connect(n.mid).connect(n.hi).connect(n.fil).connect(n.vol).connect(n.xf).connect(out);deck[x]=n}mixDj()}
+function mixDj(){for(const x of 'AB'){const a=$(x+'au'),v=k=>+$(x+k).value;a.defaultPlaybackRate=a.playbackRate=1+v('tmp')/100;const n=deck[x];if(!n)continue;n.trim.gain.value=v('trim')/100;['low','mid','hi'].forEach(k=>n[k].gain.value=v(k));const q=v('fil');n.fil.type=q<0?'lowpass':q>0?'highpass':'allpass';n.fil.frequency.value=q<0?20000*Math.pow(.01,-q/100):q>0?20*Math.pow(250,q/100):1000;n.vol.gain.value=v('vol')/100;const p=$('xf').value/100;n.xf.gain.value=Math.min(1,2*(x=='A'?1-p:p))}if(dj){dj.out.gain.value=$('djm').value/100;dj.wet.gain.value=$('echo').value/100}}
+for(const x of 'AB'){const a=$(x+'au'),jog=$(x+'jog');let loop=null,cue=0,last=null;
+ const pads=()=>[0,1,2,3].forEach(i=>$(x+'p'+i).classList.toggle('lit',cues[x][i]!=null));pads();
+ $(x+'file').onchange=e=>{const f=e.target.files[0];if(!f)return;initDj();a.src=URL.createObjectURL(f);loop=null;cue=0;$(x+'loop').classList.remove('lit');mixDj()};
+ a.onerror=()=>report('No se pudo abrir la pista '+x);
+ $(x+'play').onclick=()=>{if(!a.src)return $('msg').textContent='Primero carga una canción.';initDj();a.paused?a.play():a.pause()};
+ $(x+'cue').onclick=()=>{if(a.paused)cue=a.currentTime;else{a.pause();a.currentTime=cue}};
+ $(x+'loop').onclick=e=>{loop=loop==null?a.currentTime:null;e.target.classList.toggle('lit',loop!=null)};
+ [0,1,2,3].forEach(i=>$(x+'p'+i).onclick=()=>{if(!a.src)return;if(cues[x][i]==null)cues[x][i]=a.currentTime;else a.currentTime=cues[x][i];pads()});
+ $(x+'del').onclick=()=>{cues[x]=[];pads()};
+ a.ontimeupdate=()=>{if(loop!=null&&a.currentTime>=loop+4)a.currentTime=loop;const t=a.currentTime|0;$(x+'time').value=(t/60|0)+':'+String(t%60).padStart(2,'0');jog.style.transform=`rotate(${a.currentTime*200}deg)`};
+ jog.onpointerdown=e=>{last=e.clientX;jog.setPointerCapture(e.pointerId)};jog.onpointermove=e=>{if(last!=null&&a.src){a.currentTime=Math.max(0,a.currentTime+(e.clientX-last)/50);last=e.clientX}};jog.onpointerup=jog.onpointercancel=()=>last=null}
+all('#dj input[type=range]').forEach(e=>e.oninput=mixDj);
+all('[data-go]').forEach(b=>b.addEventListener('click',()=>{$('Aau').pause();$('Bau').pause()}));
+const fields=()=>[...all('main input[id]:not([type=file]):not(#note),main select[id]')];
+fields().forEach(e=>{if(saved.v&&e.id in saved.v){e.value=saved.v[e.id];e.dispatchEvent(new Event('input'))}});
+$('sv').onclick=()=>{try{localStorage.setItem('aspdj',JSON.stringify({cues,v:Object.fromEntries(fields().map(e=>[e.id,e.value]))}));$('msg').textContent='Ajustes y marcas guardados en este dispositivo.'}catch(e){$('msg').textContent='No se pudo guardar en este navegador.'}};
+$('keep').onclick=()=>{$('msg').textContent='Puedes seguir editando.';scrollTo(0,0)};
+for(const x of 'AB'){const box=document.createElement('div');box.className='faders';for(const k of ['trim','hi','mid','low','fil','vol','tmp']){const i=$(x+k),col=document.createElement('div');col.append(i.previousElementSibling,i);box.append(col)}$(x+'del').after(box)}
+const song=$('song');$('player').append(song);let tracks=[],at=0;
+function load(i){if(!tracks.length)return;at=(i+tracks.length)%tracks.length;initDj();song.loop=false;song.src=URL.createObjectURL(tracks[at]);$('now').textContent=tracks[at].name;song.play().catch(()=>{$('now').textContent+=' (toca Play)'})}
+$('pl').onchange=e=>{tracks=[...e.target.files];load(0)};$('prev').onclick=()=>load(at-1);$('next').onclick=()=>load(at+1);song.onended=()=>load(at+1);
+$('pp').onclick=()=>{if(!song.src)return $('now').textContent='Primero elige una canción.';initDj();song.paused?song.play():song.pause()};
+$('big').onclick=()=>$('screen').classList.toggle('big');
+var epIn,epOut,epLp;
+function epi(){epIn=c.createGain();const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),sp=c.createScriptProcessor(1024,1,1);hp.type='highpass';hp.frequency.value=45;lp.type='lowpass';lp.frequency.value=110;epLp=c.createBiquadFilter();epLp.type='lowpass';epOut=c.createGain();let prev=0,flip=1;
+ sp.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),o=e.outputBuffer.getChannelData(0);for(let i=0;i<a.length;i++){if(prev<0&&a[i]>=0)flip=-flip;prev=a[i];o[i]=a[i]*flip}};
+ master.connect(epIn);epIn.connect(hp).connect(lp).connect(sp).connect(epLp).connect(epOut);epOut.connect(c.destination);epOut.connect(an);setEp()}
+function setEp(){if(!c||!epOut)return;epOut.gain.value=$('ep').checked?$('epa').value/50:0;epLp.frequency.value=$('epf').value}
+['ep','epa','epf'].forEach(i=>$(i).oninput=setEp);
+$('ra').onclick=async()=>{try{stopAll();init();await c.suspend();await c.resume();$('info').textContent='Audio reiniciado ('+c.sampleRate+' Hz).'}catch(e){report('E03 '+e.message)}};
+$('fc').onclick=()=>{stopAll();location.reload()};
+let sure=false;$('fab').onclick=e=>{if(!sure){sure=true;e.target.textContent='Toca otra vez para borrar todo';return}try{localStorage.removeItem('asp');localStorage.removeItem('aspdj')}catch(x){}location.reload()};
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
